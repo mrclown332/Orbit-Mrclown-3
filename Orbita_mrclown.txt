@@ -6410,8 +6410,9 @@ table.insert(conns, RunService.RenderStepped:Connect(function(dt)
             rankOf[i] = pnum
         end
     end
-    for i, p in ipairs(orbitParts) do
-        if p and p.Parent then
+    -- (one function per hat, so "return" replaces Luau's "continue": the script then also compiles in plain Lua 5.1 / obfuscators)
+    local function stepHat(i, p)
+        do
             local pi = rankOf[i] or i
             if OrbitBX.worn[handles[i]] and OrbitBX.heldTool(handles[i]) then
                 -- you equipped it: it leaves their head, the visual copy goes away, it comes to your hand (and remembers where it was)
@@ -6435,7 +6436,7 @@ table.insert(conns, RunService.RenderStepped:Connect(function(dt)
                     hh.CFrame = cf
                     hh.AssemblyLinearVelocity = Vector3.zero
                     hh.AssemblyAngularVelocity = Vector3.zero
-                    continue
+                    return
                 end
             end
             if OrbitBX.dropped[handles[i]] then
@@ -6444,13 +6445,13 @@ table.insert(conns, RunService.RenderStepped:Connect(function(dt)
                 else
                     local m = movers[handles[i]]
                     if m then m.align.Enabled = false m.orient.Enabled = false end
-                    continue
+                    return
                 end
             end
             if OrbitBX.puppet[handles[i]] and mode == OrbitBX.PUPPET_MODE then
                 local m = movers[handles[i]]
                 if m then m.align.Enabled = false m.orient.Enabled = false end
-                continue -- the Puppet loop places this hat
+                return -- the Puppet loop places this hat
             end
             do -- unequipped again: it goes back onto the player it was on
                 local mem = OrbitBX.wornMem[handles[i]]
@@ -6481,7 +6482,7 @@ table.insert(conns, RunService.RenderStepped:Connect(function(dt)
                     hh.CFrame = cf
                     hh.AssemblyLinearVelocity = Vector3.zero
                     hh.AssemblyAngularVelocity = Vector3.zero
-                    continue
+                    return
                 else
                     OrbitBX.release(handles[i]) -- they left / died: the hat comes back to you
                 end
@@ -6495,7 +6496,7 @@ table.insert(conns, RunService.RenderStepped:Connect(function(dt)
                     if m and not hatDropped[i] then m.align.Enabled = true m.orient.Enabled = true end
                 end
             end
-            if hatDropped[i] then continue end -- placed hats keep their reference part exactly where it is
+            if hatDropped[i] then return end -- placed hats keep their reference part exactly where it is
             local target
             local esNPC = false
 
@@ -6513,7 +6514,7 @@ table.insert(conns, RunService.RenderStepped:Connect(function(dt)
                 target = anchorSnap[p]
             elseif hatDropped[i] then
                 -- Build mode: this hat is placed on the ground; real physics carries it, nothing here touches it
-                continue
+                return
             elseif buildMode and handles[i] ~= OrbitBX.buildHat then -- the Build hat is NOT stored: unequipped it orbits like normal
                 -- Build mode: every other hat sits in the underground storage grid. It only follows your
                 -- X/Z — moving up or down never moves the grid, exactly like you asked.
@@ -6559,6 +6560,9 @@ table.insert(conns, RunService.RenderStepped:Connect(function(dt)
                 p.CFrame = p.CFrame:Lerp(target, alpha)
             end
         end
+    end
+    for i, p in ipairs(orbitParts) do
+        if p and p.Parent then stepHat(i, p) end
     end
 
     if sethiddenproperty then
